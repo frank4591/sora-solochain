@@ -31,6 +31,7 @@ use frame_support::{
 		constants::{RocksDbWeight, WEIGHT_REF_TIME_PER_SECOND},
 		IdentityFee, Weight,
 	},
+	PalletId,
 };
 use frame_system::limits::{BlockLength, BlockWeights};
 use pallet_transaction_payment::{ConstFeeMultiplier, FungibleAdapter, Multiplier};
@@ -40,9 +41,9 @@ use sp_version::RuntimeVersion;
 
 // Local module imports
 use super::{
-	AccountId, Aura, Balance, Balances, Block, BlockNumber, Hash, Nonce, PalletInfo, Runtime,
-	RuntimeCall, RuntimeEvent, RuntimeFreezeReason, RuntimeHoldReason, RuntimeOrigin, RuntimeTask,
-	System, EXISTENTIAL_DEPOSIT, SLOT_DURATION, VERSION,
+	AccountId, Aura, Balance, Balances, Block, BlockNumber, Hash, MINUTES, Nonce, PalletInfo,
+	Runtime, RuntimeCall, RuntimeEvent, RuntimeFreezeReason, RuntimeHoldReason, RuntimeOrigin,
+	RuntimeTask, System, EXISTENTIAL_DEPOSIT, SLOT_DURATION, UNIT, VERSION,
 };
 
 const NORMAL_DISPATCH_RATIO: Perbill = Perbill::from_percent(75);
@@ -58,6 +59,16 @@ parameter_types! {
 	);
 	pub RuntimeBlockLength: BlockLength = BlockLength::max_with_normal_ratio(5 * 1024 * 1024, NORMAL_DISPATCH_RATIO);
 	pub const SS58Prefix: u8 = 42;
+
+	// Subnet FL pallet constants
+	pub const SubnetFlPalletId: PalletId = PalletId(*b"subnetfl");
+	pub const MinSubnetStake: Balance = 1_000 * UNIT;
+	pub const MinTrainerStake: Balance = 100 * UNIT;
+	pub const MinValidatorStake: Balance = 100 * UNIT;
+	pub const MinAggregatorStake: Balance = 100 * UNIT;
+	pub const RewardPerRound: Balance = 10 * UNIT;
+	pub const UnstakeLockBlocks: BlockNumber = 10 * MINUTES;
+	pub const ValidationQuorumPercent: u8 = 50;
 }
 
 /// The default types are being injected by [`derive_impl`](`frame_support::derive_impl`) from
@@ -161,4 +172,20 @@ impl pallet_sudo::Config for Runtime {
 impl pallet_template::Config for Runtime {
 	type RuntimeEvent = RuntimeEvent;
 	type WeightInfo = pallet_template::weights::SubstrateWeight<Runtime>;
+}
+
+impl pallet_subnet_fl::Config for Runtime {
+	type RuntimeEvent = RuntimeEvent;
+	type Currency = Balances;
+	type PalletId = SubnetFlPalletId;
+	type MinSubnetStake = MinSubnetStake;
+	type MinTrainerStake = MinTrainerStake;
+	type MinValidatorStake = MinValidatorStake;
+	type MinAggregatorStake = MinAggregatorStake;
+	type RewardPerRound = RewardPerRound;
+	type MaxTaskMetaLen = ConstU32<256>;
+	type MaxModelSpecLen = ConstU32<64>;
+	type UnstakeLockBlocks = UnstakeLockBlocks;
+	type ValidationQuorumPercent = ValidationQuorumPercent;
+	type WeightInfo = ();
 }
